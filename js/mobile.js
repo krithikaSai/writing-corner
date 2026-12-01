@@ -20,4 +20,34 @@
   back.addEventListener('click', () => set(false));
   // Choosing a page (or Project Settings) closes the menu
   side.addEventListener('click', e => { if (e.target.closest('.nav-btn, .project-chip')) set(false); });
+
+  /* ── Write page: "Details" button, bottom sheet and the "Start writing" line ── */
+  const stats = document.querySelector('.write-stats');
+  const inner = document.querySelector('.panel-writing-inner');
+  const sheet = document.querySelector('.chapter-sidebar-col > .card:nth-child(2)');
+  if (stats && inner && sheet) {
+    const det = document.createElement('button');
+    det.className = 'stats-link details-link';
+    det.textContent = 'Details';
+    stats.insertBefore(det, stats.firstChild);
+
+    const head = document.createElement('div');
+    head.className = 'details-close';
+    head.innerHTML = '<span>Details</span><button type="button" aria-label="Close">✕</button>';
+    sheet.insertBefore(head, sheet.firstChild);
+
+    const dback = document.createElement('div');
+    dback.className = 'details-backdrop';
+    document.querySelector('.app-shell').appendChild(dback);
+
+    const setDet = open => document.body.classList.toggle('details-open', open);
+    det.addEventListener('click', () => setDet(true));
+    head.querySelector('button').addEventListener('click', () => setDet(false));
+    dback.addEventListener('click', () => setDet(false));
+
+    const hello = document.createElement('div');
+    hello.className = 'start-writing';
+    hello.textContent = 'Start writing…!';
+    inner.insertBefore(hello, inner.querySelector('.chapter-editor-col'));
+  }
 })();
