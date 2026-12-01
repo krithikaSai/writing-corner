@@ -120,10 +120,35 @@ const Drive = (() => {
     return (await res.json()).id;
   }
 
+  /* ── Older versions kept aside when two devices changed at once (last 2) ── */
+  const PREV_KEY = 'prevVersions';
+  async function stashVersion(data, label) {
+    try {
+      const list = (await Storage.kvGet(PREV_KEY)) || [];
+      list.unshift({ at: new Date().toISOString(), label, data });
+      await Storage.kvSet(PREV_KEY, list.slice(0, 2));
+    } catch (e) { console.warn('Could not keep the older version aside', e); }
+  }
+  async function previousVersions() {
+    try { return (await Storage.kvGet(PREV_KEY)) || []; } catch (e) { return []; }
+  }
+  async function restorePrevious(i) {
+    const v = (await previousVersions())[i];
+    if (!v) return;
+    if (!confirm('Go back to the version from ' + new Date(v.at).toLocaleString() + ' (' + v.label + ')?\n\nWhat you have now is kept aside first, so you can switch back.')) return;
+    await stashVersion(Storage.portable(), 'Before you restored');
+    Storage.replaceState(v.data);
+    Storage.save(Storage.get());            // marks it as the newest edit so every device takes it
+    App.applyState();
+    Toast.show('Previous version restored ✓', 'success');
+    changeHandlers.forEach(fn => { try { fn(); } catch (e) {} });
+    if (isConnected() && hasToken()) reconcile();
+  }
+
   /* ── The sync brain: reconcile local ↔ Drive ── */
   async function reconcile({ interactive = false } = {}) {
     if (busy || !isConnected()) return;
-    if (!hasToken()) { setStatus('needs-auth'); return; }
+    if (!hasToken()) { setStatus('needs-auth'); armReauth(); return; }
     busy = true;
     setStatus('syncing');
     try {
@@ -162,17 +187,16 @@ const Drive = (() => {
         } else if (remoteChanged && localChanged) {
           if (remoteStamp === localStamp) {
             writeMeta({ syncedStamp: localStamp, lastSyncAt: new Date().toISOString() });   // identical
-          } else if (!interactive) {
-            setStatus('conflict', 'Both this device and Google Drive changed. Open Backup & Sync to choose.');
-            busy = false;
-            return;
+          } else if (remoteStamp > localStamp) {
+            // Drive has the newer edit: keep this device's version aside, then take Drive's
+            await stashVersion(Storage.portable(), 'This device');
+            await pullNow();
+            Toast.show('Both devices changed. Kept the newer version; your older one is saved in Backup & Sync.');
           } else {
-            const useCloud = confirm(
-              'Both this device and Google Drive have different versions.\n\n' +
-              'OK  →  use the Google Drive version (this device\'s version is downloaded first as a safety backup)\n' +
-              'Cancel  →  keep this device\'s version and overwrite Google Drive');
-            if (useCloud) { Storage.exportJSON(); await pullNow(); }
-            else await pushNow();
+            // This device has the newer edit: keep Drive's version aside, then push ours
+            await stashVersion(await download(remote.id), 'Google Drive');
+            await pushNow();
+            Toast.show('Both devices changed. Kept the newer version; the older one is saved in Backup & Sync.');
           }
         } else {
           writeMeta({ lastSyncAt: new Date().toISOString() });
@@ -229,26 +253,42 @@ const Drive = (() => {
     }, 8000);
   }
 
+  /* ── Quiet re-sign-in (browsers only allow the Google popup after a tap) ── */
+  let reauthArmed = false, reauthBlockedUntil = 0;
+  function armReauth() {
+    if (reauthArmed || Date.now() < reauthBlockedUntil) return;
+    reauthArmed = true;
+    const once = () => {
+      document.removeEventListener('pointerdown', once, true);
+      reauthArmed = false;
+      if (hasToken()) return;
+      loadGis().then(getToken).then(() => reconcile())
+        .catch(() => { reauthBlockedUntil = Date.now() + 5 * 60000; setStatus('needs-auth'); });
+    };
+    document.addEventListener('pointerdown', once, true);
+  }
+
+  /* ── Check Drive often: when you open or return to the app, and every 30 seconds ── */
+  function checkNow() {
+    if (!isConnected() || document.visibilityState !== 'visible') return;
+    if (hasToken()) reconcile(); else { setStatus('needs-auth'); armReauth(); }
+  }
+
   /* ── Boot ── */
   function init() {
     Storage.onSave(schedulePush);
     if (!configured()) return;
+
+    // Always listen (even before sign-in), so a sign-in made later in this visit also keeps checking
+    setInterval(checkNow, 30000);
+    document.addEventListener('visibilitychange', checkNow);
+    window.addEventListener('focus', checkNow);
+    window.addEventListener('online', checkNow);
+
     if (!isConnected()) { setStatus('off'); return; }
-
     setStatus('needs-auth');
-    // Re-authorise quietly on the user's first interaction (popup rules need a gesture)
-    loadGis().then(() => {
-      const once = () => {
-        document.removeEventListener('pointerdown', once, true);
-        if (hasToken()) return;
-        getToken().then(() => reconcile()).catch(() => setStatus('needs-auth'));
-      };
-      document.addEventListener('pointerdown', once, true);
-    }).catch(() => setStatus('needs-auth'));
-
-    // Periodic check (picks up edits from another device)
-    setInterval(() => { if (isConnected() && hasToken()) reconcile(); }, 120000);
+    loadGis().then(armReauth).catch(() => setStatus('needs-auth'));
   }
 
-  return { init, connect, disconnect, syncNow, loadGis, onChange, getStatus, configured, isConnected };
+  return { init, connect, disconnect, syncNow, loadGis, onChange, getStatus, configured, isConnected, previousVersions, restorePrevious };
 })();
