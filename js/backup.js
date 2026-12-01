@@ -1,5 +1,12 @@
 /* ═══════════════════════════════════════════
    backup.js — "Backup & Sync" controller
+
+   Three independent safety nets, all optional for the user:
+   1. Auto-backup to a file they pick once (Chrome/Edge/Opera). If that
+      file lives in a Drive/Dropbox/OneDrive/iCloud folder, it also syncs.
+   2. One-click Google Drive sync (see drive.js)
+   3. Manual download / restore (works in every browser)
+   Plus a small status chip in the top bar so users always know.
    ═══════════════════════════════════════════ */
 
 const Backup = (() => {
@@ -178,11 +185,26 @@ const Backup = (() => {
       $('sync-file-stop').style.display = fileHandle ? '' : 'none';
     }
 
+    renderPrevious();
+
     // 4. Last backup line
     const m = readMeta();
     $('sync-last-backup').textContent = m.at
       ? `Last backup: ${ago(m.at)} (${{ file: 'backup file', drive: 'Google Drive', download: 'download' }[m.via] || 'saved'})`
       : 'No backup yet';
+  }
+
+  // Older versions kept aside when two devices changed at once
+  async function renderPrevious() {
+    const sec = $('sync-drive-section');
+    if (!sec || typeof Drive.previousVersions !== 'function') return;
+    let box = $('sync-prev');
+    if (!box) { box = document.createElement('div'); box.id = 'sync-prev'; box.className = 'sync-block'; sec.insertAdjacentElement('afterend', box); }
+    const list = await Drive.previousVersions();
+    box.style.display = list.length ? '' : 'none';
+    if (!list.length) return;
+    box.innerHTML = '<p class="sync-desc">Two devices changed at the same time, so the newer version was kept. The older one is saved here in case you need it.</p>' +
+      list.map((v, i) => `<div class="sync-actions"><button class="btn btn-sm" onclick="Drive.restorePrevious(${i})">Restore the version from ${new Date(v.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} (${v.label})</button></div>`).join('');
   }
 
   function openModal() {
