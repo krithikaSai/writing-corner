@@ -10,24 +10,6 @@
 <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body class="theme-light">
-  <div id="mobile-gate" style="display:none; position:fixed; inset:0; background:#0f0f1a;
-  color:#e8e0d5; font-family:'Georgia',serif; z-index:9999;
-  flex-direction:column; align-items:center; justify-content:center;
-  text-align:center; padding:40px; gap:20px;">
-  <div style="font-size:2.5rem;">✒</div>
-  <div style="font-size:1.4rem; letter-spacing:0.1em;">Writing Corner</div>
-  <div style="font-size:1rem; color:#a09880; line-height:1.8; max-width:300px;">
-    This app is designed for desktop use.<br>
-    Please open it on a laptop or desktop computer for the best experience.
-  </div>
-</div>
-
-<script>
-  if (window.innerWidth < 768) {
-    document.getElementById('mobile-gate').style.display = 'flex';
-    document.querySelector('.app-shell').style.display = 'none';
-  }
-</script>
 
 <!-- ══════════════ WELCOME PAGE ══════════════ -->
 <div id="welcome" class="welcome" style="display:none">
@@ -41,7 +23,7 @@
   <div class="welcome-pop" id="welcome-pop">
     <div class="welcome-pop-box">
       <div class="welcome-pop-title">Before you begin</div>
-      <p id="welcome-pop-text">Your writing is saved in your own Google Drive, in a private hidden spot that only this app can open. The app&rsquo;s author never sees it, and you can disconnect at any time.</p>
+            <p id="welcome-pop-text">Your writing is saved in your own Google Drive, in a private hidden spot that only you can see.</p>
       <div class="welcome-pop-btns">
         <button class="btn-ghost" onclick="Welcome.later()">Not now</button>
         <button class="btn-welcome" id="welcome-go" onclick="Welcome.go()">Continue with Google</button>
