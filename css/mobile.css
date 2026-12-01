@@ -4,6 +4,9 @@
 
 .menu-btn, .menu-backdrop, .details-link, .details-close, .details-backdrop, .start-writing { display:none; }
 
+/* All screens (phone and laptop): more space between the title and the project selector */
+.project-chip { margin-top:12px; }
+
 @media (max-width:767px) {
 
   html, body { overflow-x:hidden; }
