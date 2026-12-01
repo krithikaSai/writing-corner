@@ -1,0 +1,77 @@
+/* ═══════════════════════════════════════════
+   mobile.css — phone layout (screens under 768px wide)
+   Everything here is inside the media query, so desktop is unchanged.
+   ═══════════════════════════════════════════ */
+
+.menu-btn, .menu-backdrop { display:none; }
+
+@media (max-width:767px) {
+
+  html, body { overflow-x:hidden; }
+  .app-shell { height:100vh; height:100dvh; }
+
+  /* ── Sidebar becomes a slide-in menu ── */
+  .sidebar {
+    position:fixed; top:0; bottom:0; left:0; width:264px; min-width:0; z-index:400;
+    transform:translateX(-102%); transition:transform .25s ease; box-shadow:none;
+  }
+  .sidebar.open { transform:none; box-shadow:8px 0 30px rgba(0,0,0,.35); }
+  .menu-backdrop { position:fixed; inset:0; z-index:390; background:rgba(0,0,0,.45); }
+  .menu-backdrop.open { display:block; }
+  .menu-btn {
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+    width:40px; height:36px; border:2px solid var(--border); background:var(--surface); color:var(--text);
+    border-radius:0; cursor:pointer; padding:0;
+  }
+  .menu-btn svg { width:20px; height:20px; }
+  .nav-btn { padding-top:12px; padding-bottom:12px; font-size:1rem; }
+
+  /* ── Top bar ── */
+  .topbar { height:auto; min-height:52px; padding:8px 12px; gap:8px; }
+  .topbar-title { display:none; }
+  .topbar-actions { margin-left:auto; gap:6px; }
+  .backup-chip { display:none; }
+  .topbar-actions .btn { padding:8px 12px; font-size:0.82rem; }
+
+  /* ── Pages ── */
+  .panel { padding:0 14px 90px; }
+  .page-heading { margin-bottom:16px; }
+  .page-title { font-size:2.1rem; }
+  .page-sub { font-size:0.92rem; }
+  .panel-grid-2, .panel-grid-3 { grid-template-columns:1fr; }
+  .stat-cards { grid-template-columns:1fr 1fr; gap:10px; }
+  .form-row { grid-template-columns:1fr; }
+  .card { padding:14px; }
+
+  /* Bigger tap targets; 16px text stops iPhones zooming into fields */
+  .btn { min-height:38px; }
+  .form-input, .form-select, .form-textarea, input[type="text"], input[type="number"], textarea, select { font-size:16px; }
+
+  /* ── Write ── */
+  #panel-writing { overflow-y:auto; overflow-x:hidden; padding:0 14px 90px; }
+  #panel-writing.active { display:block; }
+  .panel-writing-inner { display:flex; flex-direction:column; gap:12px; }
+  .chapter-sidebar-col { overflow:visible; }
+  .chapter-editor-col { overflow:visible; }
+  .editor-container { min-height:62vh; padding:14px 14px; }
+  .editor-body { min-height:50vh; }
+
+  /* ── Chapters ── */
+  .chapter-item { padding:12px; gap:10px; flex-wrap:wrap; }
+  .chapter-item .chapter-meta { flex:1 1 0; min-width:0; }
+  .chapter-row-actions { flex-direction:row; width:100%; order:3; }
+  .chapter-row-actions .btn { flex:1; min-height:38px; }
+
+  /* ── Modals ── */
+  .modal-overlay { align-items:flex-end; }
+  .modal { width:100%; max-width:none; max-height:94vh; max-height:94dvh; border-radius:14px 14px 0 0; }
+  .modal-sm { max-width:none; }
+  .modal-body { padding:16px; }
+
+  /* ── Ambience ── */
+  .ambience-fab { right:14px; bottom:14px; }
+  .ambience-panel { right:10px; left:10px; width:auto; max-width:none; bottom:66px; }
+
+  /* ── Whiteboard toolbar ── */
+  .wb-toolbar { padding:8px 10px; }
+}
